@@ -27,11 +27,13 @@ img{max-width:100%;display:block}
 /* top bar */
 .top{position:sticky;top:0;z-index:20;background:linear-gradient(180deg,#d4ecfa,#eef8fd);border-bottom:2px solid var(--ink);box-shadow:0 4px 14px rgba(31,95,139,.12)}
 .topin{display:flex;align-items:center;gap:18px;padding-top:8px;padding-bottom:8px}
-.mm{position:relative;flex:none;width:min(400px,52vw);border-radius:12px;overflow:hidden;border:2px solid var(--ink);background:#fff;transition:width .45s ease}
-.top.compact .mm{width:min(230px,40vw)}
-.top.big .topin{flex-direction:column;align-items:stretch}
-.top.big .mm{width:min(680px,100%);margin:0 auto}
-.top.big .tinfo{text-align:center}
+.mm{position:relative;border-radius:12px;overflow:hidden;border:2px solid var(--ink);background:#fff}
+.top .mm{flex:none;width:min(250px,44vw)}
+.mm.full{width:100%;border-radius:18px;box-shadow:0 5px 0 var(--ink);margin:14px 0}
+.mm.full .cp{border-width:3px;font-size:clamp(11px,2.3vw,22px)}
+@keyframes arrive{0%{transform:translate(-50%,-82%) scale(1)}40%{transform:translate(-50%,-82%) scale(1.25)}100%{transform:translate(-50%,-82%) scale(1)}}
+.mm.full .kei.arrive{animation:arrive .6s ease}
+.mm.full .kei{transition:left 1.6s cubic-bezier(.5,0,.3,1),top 1.6s cubic-bezier(.5,0,.3,1)}
 .mm .cp{position:absolute;width:4.8%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:var(--c);border:2px solid var(--ink);display:grid;place-items:center;color:#fff;font-weight:800;font-size:clamp(7px,1.25vw,15px);line-height:1;opacity:0;transition:opacity .4s}
 .mm .cp.done{opacity:1}
 .mm.nav .cp.done,.mm.nav .cp.now{cursor:pointer}
@@ -46,7 +48,6 @@ img{max-width:100%;display:block}
 .tinfo .who{font-size:15px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tinfo .nowlv{font-weight:800;font-size:19px;line-height:1.2;margin:4px 0;color:var(--lc)}
 .bar{height:10px;border-radius:99px;background:#fff;border:1.5px solid var(--ink);overflow:hidden;margin-top:6px;max-width:260px}
-.top.big .bar{margin:6px auto 0}
 .bar span{display:block;height:100%;background:linear-gradient(90deg,#8d6e63,#e07a5f,#f2a541,#3d9ad1,#5a9e4b,#7b5ea7);background-size:260px 100%;transition:width .8s}
 .prog{font-size:13px;color:var(--muted);margin-top:3px}
 @media (max-width:560px){.mm{width:58vw}.tinfo .nowlv{font-size:15px}.tinfo .brand{display:none}}
@@ -189,7 +190,11 @@ footer button{background:none;border:0;color:var(--muted);text-decoration:underl
 
 /* modal */
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:grid;place-items:center;z-index:50;padding:20px}
-.modal .box{background:#fff;border-radius:18px;padding:22px;max-width:420px;width:100%}
+.modal .box{background:#fff;border-radius:18px;padding:22px;max-width:540px;width:100%;max-height:92vh;overflow:auto}
+.sendback{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.sendback .btn{display:flex;justify-content:space-between;align-items:center;font-size:16px;min-height:48px;box-shadow:none;padding:8px 12px}
+.sbs{font-weight:600;color:var(--muted)}
+.returned{background:#fdf0c8;border:2px solid var(--sand);border-radius:12px;padding:10px 14px;font-weight:700;margin-top:12px}
 .modal input{width:100%;min-height:50px;border:2px solid var(--ink);border-radius:12px;padding:10px 14px;margin:10px 0}
 .pop{animation:pop .5s ease}
 @keyframes pop{0%{transform:scale(.9);opacity:0}100%{transform:scale(1);opacity:1}}
@@ -482,12 +487,8 @@ function updateTop(){
   $("#who").textContent=S.name?(S.name+(S.klas?" · "+S.klas:"")):"";
   $("#barfill").style.width=(main/6*100)+"%";
   $("#prog").textContent=main+" van 6 checkpoints"+(S.done.includes("bonus")?" + bonus ★":"")+(canNav()&&main>0?" · tik op een checkpoint om terug te gaan":"");
-  TOP.classList.toggle("big",S.screen==="cp");
   MM.classList.toggle("nav",canNav());
-  if(S.screen==="cp")TOP.classList.remove("compact");
 }
-let compact=false;
-window.addEventListener("scroll",()=>{if(S.screen==="cp")return;const y=window.scrollY;if(!compact&&y>140){compact=true;TOP.classList.add("compact");}else if(compact&&y<20){compact=false;TOP.classList.remove("compact");}},{passive:true});
 
 function render(){
   const _lv=lvl(S.screen);document.documentElement.style.setProperty("--lc",_lv?_lv.color:S.screen==="cp"?lvl(S.cpLevel).color:"#2f7fc1");
@@ -547,17 +548,28 @@ function renderStart(){
     h("div",{class:"field"},name,klas),h("div",{class:"actions"},btn));
 }
 
+function bigMap(fromPos){
+  const m=h("div",{class:"mm full"},img("levelkaart"));
+  LEVELS.forEach((l,i)=>{const p=CP[i+1];m.append(h("div",{class:"cp"+(S.done.includes(l.key)?" done":""),style:`left:${p[0]/10}%;top:${p[1]/4.3}%;--c:${l.color}`},l.n==="B"?"★":String(l.n)));});
+  const k=img("kei"+Math.min(6,fromPos+1),{class:"kei"});
+  const place=i=>{k.style.left=CP[i][0]/10+"%";k.style.top=CP[i][1]/4.3+"%";};
+  place(fromPos);m.append(k);
+  return {el:m,move:to=>{place(to);setTimeout(()=>{k.src=IMG[to>=7?"kei7":"kei"+Math.min(6,to+1)];k.classList.add("arrive");},1600);}};
+}
 function renderCheckpoint(){
   const lv=lvl(S.cpLevel);const i=LEVELS.indexOf(lv)+1; // checkpoint nummer
   const sc=S.first[lv.key]??0;
   const mx=(S.max||{})[lv.key]??"?";
+  const big=bigMap(i-1);
   const nxt=LEVELS[i];
   app.append(h("div",{class:"hero pop",style:"margin-top:24px;text-align:center"},h("div",{class:"kicker"},"Checkpoint "+i),h("h1",{},lv.key==="l6"?"Eindbaas verslagen!":"Checkpoint gehaald!"),
       h("p",{style:"margin:6px 0"},"Eerste poging: ",h("b",{},sc+" van "+mx)," goed  ",stars(sc,mx))),
+    big.el,
     h("p",{style:"text-align:center"},lv.key==="l6"?"Kei is aangekomen bij de zee. Van hoekig rotsblok naar ronde zandkorrel!":"Kei is weer een stukje kleiner en ronder geworden. Op naar het volgende level!"),
     lv.key==="l6"
-      ?h("div",{class:"actions",style:"justify-content:center"},h("button",{class:"btn sand",type:"button",onclick:()=>go("bonus")},"★ Bonuslevel (nog tijd?)"),h("button",{class:"btn",type:"button",onclick:()=>confirmEnd()},"Naar het eindscherm →"))
+      ?h("div",{class:"actions",style:"justify-content:center"},h("button",{class:"btn sec",type:"button",onclick:()=>go("l6")},"← Terug naar level 6"),h("button",{class:"btn sand",type:"button",onclick:()=>go("bonus")},"★ Bonuslevel (nog tijd?)"),h("button",{class:"btn",type:"button",onclick:()=>confirmEnd()},"Naar het eindscherm →"))
       :h("div",{class:"actions",style:"justify-content:center"},h("button",{class:"btn sec",type:"button",onclick:()=>go(lv.key)},"← Terug naar level "+lv.n),h("button",{class:"btn",type:"button",onclick:()=>go(S.done.includes(nxt.key)?resumeTarget():nxt.key)},"Door naar level "+(S.done.includes(nxt.key)?lvl(resumeTarget()==="cp"?"l6":resumeTarget()).n:nxt.n)+" →")));
+  setTimeout(()=>big.move(i),450);
 }
 
 function renderEnd(){
@@ -577,6 +589,7 @@ function renderEnd(){
   const clock=h("span",{class:"clock"});const tick=()=>{clock.textContent=new Date().toLocaleTimeString("nl-NL",{hour:"2-digit",minute:"2-digit",second:"2-digit"});};tick();clearInterval(window.__clk);window.__clk=setInterval(tick,1000);
   app.append(
     h("div",{class:"endbanner pop",style:"margin-top:24px"},img(S.bonus?"kei7":"kei6"),h("div",{},h("div",{class:"kicker",style:"color:#cde"},"Laat dit scherm zien aan je docent"),h("h1",{},S.name||"Naamloos"),h("div",{},"Klas "+(S.klas||"–")+" · klaar op "+fmtTime(S.t1)+(mins!=null?" · "+mins+" min bezig":"")))),
+    (S.returns&&S.returns.length)?h("div",{class:"returned"},"↩ Teruggestuurd om te verbeteren: "+S.returns.map(r=>new Date(r.at).toLocaleTimeString("nl-NL",{hour:"2-digit",minute:"2-digit"})+" (naar "+(lvl(r.to).n==="B"?"bonus":"level "+lvl(r.to).n)+")").join(", ")):null,
     S.seen?h("div",{class:"seen"},"✓ Gezien door de docent om "+new Date(S.seen).toLocaleTimeString("nl-NL",{hour:"2-digit",minute:"2-digit"})):null,
     h("div",{class:"card"},h("table",{class:"res"},h("tr",{},h("th",{}),h("th",{},"LEVEL"),h("th",{style:"text-align:center"},"1E POGING"),h("th",{style:"text-align:center"},"NA VERBETEREN"),h("th",{})),rows,
       h("tr",{},h("td",{}),h("td",{},h("b",{},"Totaal eerste poging")),h("td",{class:"num",style:"font-size:20px"},tf+" / "+tm),h("td",{}),h("td",{class:"num"},stars(tf,tm))))),
@@ -599,10 +612,16 @@ $("#docentBtn").onclick=()=>{
   const close=()=>modal.remove();
   const ok=()=>{if(inp.value!==DOCENT_CODE){msg.textContent="Onjuiste code.";return false;}return true;};
   const modal=h("div",{class:"modal",onclick:e=>{if(e.target===modal)close();}},h("div",{class:"box"},h("h3",{},"Docent"),inp,msg,
-    h("div",{class:"actions"},
-      S.screen==="end"?h("button",{class:"btn",type:"button",onclick:()=>{if(ok()){S.seen=Date.now();save();close();render();}}},"Markeer als gezien"):null,
-      h("button",{class:"btn sec",type:"button",onclick:()=>{if(ok()){S=fresh();save();close();render();}}},"Alles wissen"),
-      h("button",{class:"btn sec",type:"button",onclick:close},"Sluiten"))));
+    S.screen==="end"?h("div",{},
+      h("div",{class:"actions",style:"margin-top:10px"},h("button",{class:"btn",type:"button",onclick:()=>{if(ok()){S.seen=Date.now();save();close();render();}}},"✓ Markeer als gezien")),
+      h("h4",{style:"margin:18px 0 4px"},"Terugsturen om te verbeteren"),
+      h("p",{class:"tip",style:"margin:0 0 8px"},"Kies het level waar de leerling mee verder moet. De score van de eerste poging blijft staan."),
+      h("div",{class:"sendback"},LEVELS.filter(l=>S.done.includes(l.key)).map(l=>{const mx=(S.max||{})[l.key]??0;const f=S.first[l.key]??0,fi=S.final[l.key]??0;
+        return h("button",{class:"btn sec",type:"button",style:`border-left:8px solid ${l.color}`,onclick:()=>{if(!ok())return;(S.returns||(S.returns=[])).push({at:Date.now(),to:l.key});S.seen=null;S.t1=null;save();close();go(l.key);}},
+          h("b",{},l.n==="B"?"Bonus":"Level "+l.n),h("span",{class:"sbs"},fi+" / "+mx+(fi<mx?" ✗":" ✓")));}))):null,
+    h("div",{class:"actions",style:"margin-top:18px;border-top:1px solid var(--line);padding-top:14px"},
+      h("button",{class:"btn sec",type:"button",onclick:close},"Sluiten"),
+      h("button",{class:"btn sec",type:"button",style:"margin-left:auto;font-size:15px;color:var(--bad)",onclick:()=>{if(ok()){S=fresh();save();close();render();}}},"Alles wissen (nieuwe leerling)"))));
   document.body.append(modal);inp.focus();
 };
 
